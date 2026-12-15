@@ -360,29 +360,24 @@
       <!-- VIEW 3: MAIN QUIZ APPLICATION                             -->
       <!-- ========================================================= -->
       <div id="viewQuiz" class="hidden flex-1 flex flex-col bg-[#0b0f19] overflow-hidden">
-        <!-- Top Control Bar: Home, Reset, Sound, Mode (Manual/Auto-Play) -->
-        <div class="px-3 pt-1 pb-2 bg-slate-900/95 border-b border-amber-500/20 flex items-center justify-between gap-1 shrink-0">
+        <!-- Top Control Bar: Home, Reset, Sound -->
+        <div class="px-3 pt-1 pb-2 bg-slate-900/95 border-b border-amber-500/20 flex items-center justify-between gap-2 shrink-0">
           <!-- Home Button -->
-          <button onclick="goHome()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center gap-1 border border-slate-700 active:scale-95 transition" title="Return to Phone Home Screen">
+          <button onclick="goHome()" class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-slate-700 active:scale-95 transition" title="Return to Phone Home Screen">
             <span>🏠</span>
             <span>Home</span>
           </button>
 
           <!-- Reset Button -->
-          <button onclick="resetQuiz()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-semibold flex items-center gap-1 border border-slate-700 active:scale-95 transition" title="Reset & Reshuffle All Questions">
+          <button onclick="resetQuiz()" class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-slate-700 active:scale-95 transition" title="Reset & Reshuffle All Questions">
             <span>🔄</span>
             <span>Reset</span>
           </button>
 
           <!-- Sound Button -->
-          <button onclick="toggleSound()" id="quizSoundBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold flex items-center gap-1 border border-slate-700 active:scale-95 transition" title="Toggle Sound Effects">
+          <button onclick="toggleSound()" id="quizSoundBtn" class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-slate-700 active:scale-95 transition" title="Toggle Sound Effects">
             <span id="quizSoundIcon">🔊</span>
-          </button>
-
-          <!-- Mode Toggle: Manual vs Auto-Play -->
-          <button onclick="togglePlayMode()" id="modeToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-200 text-[11px] font-semibold flex items-center gap-1 border border-indigo-400/40 active:scale-95 transition" title="Switch Manual or Auto-Play Mode">
-            <span id="modeIcon">👆</span>
-            <span id="modeText">Manual</span>
+            <span>Sound</span>
           </button>
         </div>
 
@@ -414,14 +409,14 @@
             <div id="overallProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300" style="width: 2%"></div>
           </div>
 
-          <!-- Auto-Play Timer Bar (Visible only in Auto-Play mode) -->
-          <div id="autoPlayBarContainer" class="hidden mt-2">
-            <div class="flex justify-between text-[10px] text-cyan-300 mb-0.5">
-              <span>⚡ Auto-Play Timer</span>
-              <span id="autoTimerText">10s</span>
+          <!-- 5-Second Question Countdown Timer Bar -->
+          <div id="questionTimerContainer" class="mt-2">
+            <div class="flex justify-between text-[10px] text-amber-300 mb-0.5 font-medium">
+              <span>⏳ Time Remaining</span>
+              <span id="questionTimerText">5.0s</span>
             </div>
-            <div class="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-              <div id="autoTimerBar" class="h-full bg-cyan-400 transition-all duration-100" style="width: 100%"></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div id="questionTimerBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-100" style="width: 100%"></div>
             </div>
           </div>
         </div>
@@ -670,7 +665,6 @@
           osc.start(now);
           osc.stop(now + 0.09);
         } else if (type === 'splash') {
-          // Magical harp/celesta arpeggio
           const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
           notes.forEach((freq, i) => {
             const osc = audioCtx.createOscillator();
@@ -685,7 +679,7 @@
             osc.stop(now + i * 0.09 + 0.45);
           });
         } else if (type === 'correct') {
-          const notes = [587.33, 880]; // D5 -> A5 chime
+          const notes = [587.33, 880];
           notes.forEach((freq, i) => {
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -737,14 +731,13 @@
     let currentIndex = 0;
     let score = 0;
     let answeredCurrent = false;
-    let isAutoPlay = false;
-    let autoPlayInterval = null;
+    let questionTimerInterval = null;
     let autoAdvanceTimeout = null;
     let highestScoreEver = 0;
     let currentTitleObj = WIZARD_TITLES[0];
 
-    const AUTO_QUESTION_SECONDS = 10; // Seconds per question in Auto-Play mode
-    const AUTO_NEXT_DELAY_MS = 1800;  // Pause after answer before auto-advancing
+    const QUESTION_SECONDS = 5;      // 5-second countdown timer per question
+    const AUTO_NEXT_DELAY_MS = 1200; // Brief feedback pause before automatically advancing
 
     // Fisher-Yates Shuffle
     function shuffleArray(array) {
@@ -859,12 +852,12 @@
     }
 
     /* =========================================================================
-       6. QUIZ ENGINE, CONTROLS (RESET, SOUND, MANUAL/AUTO-PLAY)
+       6. QUIZ ENGINE, CONTROLS (RESET, SOUND, 5S TIMER & AUTO-ADVANCE)
        ========================================================================= */
     function clearTimers() {
-      if (autoPlayInterval) {
-        clearInterval(autoPlayInterval);
-        autoPlayInterval = null;
+      if (questionTimerInterval) {
+        clearInterval(questionTimerInterval);
+        questionTimerInterval = null;
       }
       if (autoAdvanceTimeout) {
         clearTimeout(autoAdvanceTimeout);
@@ -906,51 +899,18 @@
       showToast('Audio Setting', soundEnabled ? 'Magical sound effects ON' : 'Sound effects muted', icon);
     }
 
-    function togglePlayMode() {
-      playSound('click');
-      isAutoPlay = !isAutoPlay;
-
-      const modeIcon = document.getElementById('modeIcon');
-      const modeText = document.getElementById('modeText');
-      const modeBtn = document.getElementById('modeToggleBtn');
-      const autoBarContainer = document.getElementById('autoPlayBarContainer');
-
-      if (isAutoPlay) {
-        modeIcon.textContent = '⚡';
-        modeText.textContent = 'Auto-Play';
-        modeBtn.classList.remove('bg-indigo-600/30', 'text-indigo-200', 'border-indigo-400/40');
-        modeBtn.classList.add('bg-cyan-500/25', 'text-cyan-200', 'border-cyan-400/50');
-        autoBarContainer.classList.remove('hidden');
-        showToast('Auto-Play Mode', '10s timer & auto-advance enabled!', '⚡');
-
-        if (!answeredCurrent && !document.getElementById('quizBody').classList.contains('hidden')) {
-          startAutoPlayCountdown();
-        } else if (answeredCurrent) {
-          scheduleAutoNext();
-        }
-      } else {
-        modeIcon.textContent = '👆';
-        modeText.textContent = 'Manual';
-        modeBtn.classList.add('bg-indigo-600/30', 'text-indigo-200', 'border-indigo-400/40');
-        modeBtn.classList.remove('bg-cyan-500/25', 'text-cyan-200', 'border-cyan-400/50');
-        autoBarContainer.classList.add('hidden');
-        clearTimers();
-        showToast('Manual Mode', 'Advance questions at your own pace.', '👆');
-      }
-    }
-
-    function startAutoPlayCountdown() {
+    function startQuestionCountdown() {
       clearTimers();
-      if (!isAutoPlay || answeredCurrent) return;
+      if (answeredCurrent) return;
 
-      let timeLeft = AUTO_QUESTION_SECONDS;
-      const timerText = document.getElementById('autoTimerText');
-      const timerBar = document.getElementById('autoTimerBar');
+      let timeLeft = QUESTION_SECONDS;
+      const timerText = document.getElementById('questionTimerText');
+      const timerBar = document.getElementById('questionTimerBar');
 
       timerText.textContent = `${timeLeft.toFixed(1)}s`;
       timerBar.style.width = '100%';
 
-      autoPlayInterval = setInterval(() => {
+      questionTimerInterval = setInterval(() => {
         timeLeft -= 0.1;
         if (timeLeft <= 0) {
           timeLeft = 0;
@@ -960,14 +920,13 @@
           handleAnswerSelection(null, true); // Time expired
         } else {
           timerText.textContent = `${timeLeft.toFixed(1)}s`;
-          timerBar.style.width = `${(timeLeft / AUTO_QUESTION_SECONDS) * 100}%`;
+          timerBar.style.width = `${(timeLeft / QUESTION_SECONDS) * 100}%`;
         }
       }, 100);
     }
 
     function scheduleAutoNext() {
       clearTimers();
-      if (!isAutoPlay) return;
       autoAdvanceTimeout = setTimeout(() => {
         nextQuestion();
       }, AUTO_NEXT_DELAY_MS);
@@ -1035,9 +994,8 @@
       // Scroll quiz body back to top
       document.getElementById('quizBody').scrollTop = 0;
 
-      if (isAutoPlay) {
-        startAutoPlayCountdown();
-      }
+      // Start 5-second countdown for the current question
+      startQuestionCountdown();
     }
 
     function handleAnswerSelection(selectedOption, isTimeout = false) {
@@ -1097,14 +1055,12 @@
 
       updateScoreAndTitleUI(true);
 
-      // Show Next Button
+      // Show Next Button as an optional instant skip & schedule automatic advance
       const nextBtn = document.getElementById('nextQuestionBtn');
       nextBtn.textContent = currentIndex < quizDeck.length - 1 ? 'Next Question ➔' : 'See Final Wizarding Title 🏆';
       nextBtn.classList.remove('hidden');
 
-      if (isAutoPlay) {
-        scheduleAutoNext();
-      }
+      scheduleAutoNext();
     }
 
     function nextQuestion() {
